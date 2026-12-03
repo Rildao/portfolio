@@ -3,8 +3,8 @@ function track(name) {
   if (typeof window.clarity === "function") window.clarity("event", name);
 }
 
-// ?ref=... no link (ex.: rildao.com/?ref=twitter) vira uma etiqueta pra filtrar de onde a pessoa veio
-const ref = new URLSearchParams(location.search).get("ref");
+// De onde a pessoa veio (?ref=... já foi trocado por utm_source no <head>) vira também uma etiqueta "ref"
+const ref = new URLSearchParams(location.search).get("utm_source");
 if (ref && typeof window.clarity === "function") window.clarity("set", "ref", ref.slice(0, 60));
 
 // Até onde a pessoa chegou na página: um evento na primeira vez que cada seção aparece
