@@ -27,16 +27,20 @@ if ("IntersectionObserver" in window) {
 document.addEventListener("click", (e) => {
   const el = e.target.closest(".contact__item, .client, .stat-link, .tag-btn");
   if (!el) return;
+  // (sem "?." de propósito: navegador antigo não entende e o site inteiro para de funcionar)
   if (el.matches(".contact__item")) {
-    const label = el.querySelector(".contact__label")?.textContent.trim() || "";
-    const kind = label.includes("@rildao.com") ? "Email" : label.startsWith("@") ? "X/Twitter" : "Discord";
+    // pelo destino, não pelo texto (o tradutor automático do navegador muda o texto)
+    const copy = el.getAttribute("data-copy") || "";
+    const kind = el.href ? "X/Twitter" : copy.indexOf("@") > -1 ? "Email" : "Discord";
     track(`Contact: ${kind}`);
   } else if (el.matches(".client")) {
-    track(`Client link: ${el.querySelector(".client__name")?.firstChild.textContent.trim()}`);
+    const name = el.querySelector(".client__name");
+    track(`Client link: ${name && name.firstChild ? name.firstChild.textContent.trim() : el.href}`);
   } else if (el.matches(".stat-link")) {
     track("YT Jobs profile");
   } else {
-    track(`Menu: ${el.querySelector("img")?.alt}`);
+    const MENU = { "#long-form": "Long form", "#short-form": "Short form", "#trailers": "Trailers & Animations", "#clients": "Clients" };
+    track(`Menu: ${MENU[el.getAttribute("href")] || el.getAttribute("href")}`);
   }
 });
 
@@ -51,7 +55,9 @@ document.querySelectorAll('a[href^="http"]').forEach((a) => {
 // Vídeos do YouTube: mostra só a thumbnail e carrega o player quando a pessoa clica.
 document.querySelectorAll(".video").forEach((box) => {
   const id = box.dataset.yt;
-  const title = box.closest(".polaroid")?.querySelector(".polaroid__caption")?.textContent.trim() || "video";
+  const card = box.closest(".polaroid");
+  const caption = card && card.querySelector(".polaroid__caption");
+  const title = (caption && caption.textContent.trim()) || "video";
 
   if (!id) {
     box.innerHTML = '<span class="video__soon">Coming soon</span>';
@@ -139,7 +145,7 @@ function closeLightbox() {
     lightbox.hidden = true;
     lbVideo.replaceChildren();          // tira o player pra parar o som
   }, 250);
-  lastTrigger?.focus();
+  if (lastTrigger) lastTrigger.focus();
 }
 
 lbClose.addEventListener("click", closeLightbox);
@@ -175,7 +181,7 @@ if (canStretch) document.querySelectorAll(".selection__box").forEach((box) => {
     hint.className = "tip";
     hint.textContent = "Double-click to reset";
     box.querySelector(".h--tl").append(hint);
-    requestAnimationFrame(() => requestAnimationFrame(() => hint?.classList.add("is-visible")));
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (hint) hint.classList.add("is-visible"); }));
   }
 
   function hideHint() {
@@ -279,7 +285,7 @@ document.querySelectorAll("[data-copy]").forEach((el) => {
     try {
       await navigator.clipboard.writeText(text);
       showToast(el.dataset.toast);
-    } catch {
+    } catch (err) {
       showToast(text);
     }
   });
